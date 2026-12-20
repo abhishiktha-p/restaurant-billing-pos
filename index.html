@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Restaurant Order & Billing Application</title>
+    <meta name="description"
+        content="An interactive food ordering kiosk. Choose pizza, burger, fries, coke, garlic bread, cold coffee, taco, and ice cream, choose sizes and extras, filter by category, adjust quantities on a paper receipt, apply promo codes, pick dine in or take away and place the order. Royal blue page with champagne gold accents and a paper receipt. Similar to a restaurant point of sale screen.">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Figtree:wght@400..800&family=Courier+Prime:wght@400;700&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --pg: #122242;
+            --ink: #141f36;
+            --paper: #fcfbf6;
+            --mut: #5c677d;
+            --gold: #d4af5a;
+            --ok: #1f5c8a;
+            --bad: #b3261e;
+            color-scheme: light;
+            box-sizing: border-box;
+            padding-top: env(safe-area-inset-top, 0px);
+            padding-bottom: env(safe-area-inset-bottom, 0px)
+        }
+
+        @media (prefers-color-scheme:dark) {
+            :root:not([data-theme="light"]) {
+                --pg: #0b152b;
+                color-scheme: dark
+            }
+        }
+
+        :root[data-theme="dark"] {
+            --pg: #0b152b;
+            color-scheme: dark
+        }
+
+        html {
+            scroll-padding-top: env(safe-area-inset-top, 0px)
+        }
+
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box
+        }
+
+        body {
+            margin: 0;
+            background: var(--pg);
+            color: #f6f8fc;
+            font: 500 16px/1.45 Figtree, system-ui, sans-serif;
+            padding: clamp(14px, 3vw, 40px) clamp(14px, 3vw, 40px) 100px
+        }
+
+        h1 {
+            font: 400 clamp(44px, 6.5vw, 78px)/1 'Instrument Serif', Georgia, serif;
+            margin: 0 0 10px;
+            letter-spacing: -.02em
+        }
+
+        .sub {
+            margin: 0 0 20px;
+            max-width: 54ch;
+            opacity: .86
+        }
+
+        .cats {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin: 0 0 22px
+        }
+
+        .cats button {
+            font: 600 14px Figtree, system-ui, sans-serif;
+            padding: 8px 16px;
+            border: 1.5px solid rgba(246, 248, 252, .34);
+            background: transparent;
+            color: #f6f8fc;
+            border-radius: 999px;
+            cursor: pointer;
+            transition: background .15s, border-color .15s, color .15s
+        }
+
+        .cats button:hover {
+            border-color: var(--gold)
+        }
+
+        .cats button[aria-pressed=true] {
+            background: var(--gold);
+            border-color: var(--gold);
+            color: var(--ink)
+        }
+
+        .layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 390px;
+            gap: 34px;
+            align-items: start
+        }
+
+        .menu {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 18px
+        }
+
+        .tile {
+            background: #eef1f7;
+            color: var(--ink);
+            border-top: 4px solid var(--t);
+            border-radius: 6px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            position: relative
+        }
+
+        .tile[hidden] {
+            display: none
+        }
+
+        .tile .art {
+            margin-top: 4px
+        }
+
+        .art {
+            height: 112px;
+            display: flex;
+            justify-content: center
+        }
+
+        .art svg {
+            height: 100%
+        }
+
+        .badge {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            background: var(--ink);
+            color: #fff;
+            font-weight: 800;
+            font-size: 14px;
+            padding: 3px 10px;
+            border-radius: 4px;
+            display: none
+        }
+
+        .badge.on {
+            display: block;
+            animation: bump .3s
+        }
+
+        @keyframes bump {
+            40% {
+                transform: scale(1.3)
+            }
+        }
+
+        .tile h3 {
+            font: 400 32px/1 'Instrument Serif', Georgia, serif;
+            margin: 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            gap: 8px
+        }
+
+        .tile h3 span {
+            font: 600 19px Figtree;
+            font-variant-numeric: tabular-nums
+        }
+
+        .chips {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap
+        }
+
+        .chips button {
+            flex: 1;
+            font: 600 13px Figtree;
+            padding: 7px 8px;
+            border: 1.5px solid var(--ink);
+            background: transparent;
+            color: var(--ink);
+            border-radius: 4px;
+            cursor: pointer;
+            white-space: nowrap
+        }
+
+        .chips button[aria-checked=true] {
+            background: var(--ink);
+            color: #fff
+        }
+
+        .ex {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            font-weight: 700;
+            font-size: 14px;
+            cursor: pointer
+        }
+
+        .ex input {
+            width: 20px;
+            height: 20px;
+            accent-color: var(--ink)
+        }
+
+        .add {
+            font: 600 15px Figtree;
+            letter-spacing: .02em;
+            background: var(--ink);
+            color: #fff;
+            border: 0;
+            border-radius: 4px;
+            padding: 13px;
+            cursor: pointer;
+            transition: transform .1s;
+            margin-top: auto
+        }
+
+        .add:active {
+            transform: scale(.96)
+        }
+
+        :focus-visible {
+            outline: 4px solid var(--gold);
+            outline-offset: 2px
+        }
+
+        .tile :focus-visible,
+        .paper :focus-visible,
+        dialog :focus-visible {
+            outline-color: #2457a8
+        }
+
+        .hint {
+            margin: 18px 0 0;
+            opacity: .78;
+            font-size: 14px
+        }
+
+        .rc {
+            position: sticky;
+            top: 16px
+        }
+
+        .paper {
+            background: var(--paper);
+            color: var(--ink);
+            padding: 22px 20px 18px;
+            font: 400 15px/1.45 'Courier Prime', monospace;
+            position: relative
+        }
+
+        .paper:after {
+            content: "";
+            position: absolute;
+            left: 0;
+            right: 0;
+            top: 100%;
+            height: 9px;
+            background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='9'><path d='M0 0h16L8 9z' fill='%23fcfbf6'/></svg>") repeat-x
+        }
+
+        .paper h2 {
+            font: 400 32px 'Instrument Serif', Georgia, serif;
+            margin: 0 0 2px;
+            text-align: center
+        }
+
+        .paper .tag {
+            text-align: center;
+            color: var(--mut);
+            margin: 0 0 12px;
+            font-size: 13px
+        }
+
+        .paper hr {
+            border: 0;
+            border-top: 2px dashed #b8c2d6;
+            margin: 12px 0
+        }
+
+        .seg {
+            display: flex;
+            border: 1.5px solid var(--ink);
+            border-radius: 4px;
+            overflow: hidden
+        }
+
+        .seg button {
+            flex: 1;
+            border: 0;
+            background: none;
+            color: var(--ink);
+            font: 700 14px 'Courier Prime', monospace;
+            padding: 7px;
+            cursor: pointer
+        }
+
+        .seg button[aria-pressed=true] {
+            background: var(--ink);
+            color: #fff
+        }
+
+        #lines {
+            min-height: 120px;
+            max-height: 36vh;
+            overflow: auto
+        }
+
+        .ln {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 2px 10px;
+            padding: 9px 0;
+            border-bottom: 1px dotted #b8c2d6
+        }
+
+        .ln.pop {
+            animation: pop .35s
+        }
+
+        @keyframes pop {
+            0% {
+                background: #f2e4bd
+            }
+
+            100% {
+                background: transparent
+            }
+        }
+
+        .ln b {
+            font-weight: 700
+        }
+
+        .ln small {
+            display: block;
+            color: var(--mut);
+            font-size: 12.5px
+        }
+
+        .q {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 4px
+        }
+
+        .q button {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            border: 2px solid var(--ink);
+            background: none;
+            color: var(--ink);
+            font: 700 17px/1 'Courier Prime', monospace;
+            cursor: pointer
+        }
+
+        .q button:active {
+            background: var(--ink);
+            color: #fff
+        }
+
+        .q span {
+            min-width: 20px;
+            text-align: center;
+            font-weight: 700
+        }
+
+        .cost {
+            font-weight: 700;
+            text-align: right;
+            font-variant-numeric: tabular-nums
+        }
+
+        .empty {
+            color: var(--mut);
+            text-align: center;
+            padding: 34px 10px
+        }
+
+        .promo {
+            display: flex;
+            gap: 8px
+        }
+
+        .promo input {
+            flex: 1;
+            min-width: 0;
+            font: 700 14px 'Courier Prime', monospace;
+            padding: 8px 10px;
+            border: 2.5px solid var(--ink);
+            background: #fff;
+            color: var(--ink);
+            text-transform: uppercase;
+            border-radius: 8px
+        }
+
+        .promo button,
+        .mini {
+            font: 700 14px 'Courier Prime', monospace;
+            border: 2.5px solid var(--ink);
+            background: none;
+            color: var(--ink);
+            padding: 7px 12px;
+            border-radius: 8px;
+            cursor: pointer
+        }
+
+        #pm {
+            margin: 6px 0 0;
+            font-size: 13px;
+            min-height: 1.4em
+        }
+
+        .row {
+            display: flex;
+            justify-content: space-between;
+            font-variant-numeric: tabular-nums
+        }
+
+        .tot {
+            font: 400 34px 'Instrument Serif', Georgia, serif;
+            margin-top: 6px
+        }
+
+        .acts {
+            display: flex;
+            gap: 10px;
+            margin-top: 14px
+        }
+
+        .acts button {
+            font: 600 15px Figtree;
+            border: 0;
+            border-radius: 4px;
+            padding: 14px;
+            cursor: pointer
+        }
+
+        #clr {
+            background: #dce3ef;
+            color: var(--ink);
+            flex: 1
+        }
+
+        #place {
+            background: var(--ok);
+            color: #fff;
+            flex: 2.2
+        }
+
+        #place:disabled {
+            background: #b5c3d6;
+            cursor: default
+        }
+
+        .note {
+            font-size: 12.5px;
+            color: var(--mut);
+            text-align: center;
+            margin: 8px 0 0
+        }
+
+        #bar {
+            position: fixed;
+            left: 12px;
+            right: 12px;
+            bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+            background: var(--ink);
+            color: #fff;
+            border: 0;
+            border-radius: 6px;
+            padding: 14px 20px;
+            font: 600 16px Figtree;
+            display: none;
+            justify-content: space-between;
+            cursor: pointer;
+            box-shadow: 0 8px 24px #0006
+        }
+
+        #toast {
+            position: fixed;
+            left: 50%;
+            transform: translateX(-50%);
+            bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+            background: #fff;
+            color: var(--ink);
+            padding: 10px 14px 10px 20px;
+            border-radius: 6px;
+            font-weight: 600;
+            display: none;
+            gap: 14px;
+            align-items: center;
+            z-index: 5
+        }
+
+        #toast button {
+            background: var(--ink);
+            color: #fff;
+            border: 0;
+            border-radius: 4px;
+            padding: 7px 14px;
+            font: 600 14px Figtree;
+            cursor: pointer
+        }
+
+        dialog {
+            border: 0;
+            padding: 0;
+            background: none;
+            max-width: 360px;
+            width: calc(100% - 28px);
+            color: var(--ink)
+        }
+
+        dialog::backdrop {
+            background: #061229cc
+        }
+
+        dialog .paper {
+            padding: 26px 22px
+        }
+
+        .num {
+            font: 400 76px/1 'Instrument Serif', Georgia, serif;
+            text-align: center;
+            margin: 4px 0
+        }
+
+        .fly {
+            position: fixed;
+            z-index: 9;
+            pointer-events: none
+        }
+
+        .art svg {
+            filter: saturate(.55);
+            transition: transform .3s ease-out;
+            transform-origin: 50% 85%
+        }
+
+        .tile:hover .art svg {
+            transform: scale(1.04)
+        }
+
+        .art.hop svg {
+            animation: hop .6s
+        }
+
+        @keyframes hop {
+            30% {
+                transform: translateY(-8px) scale(1.05)
+            }
+
+            60% {
+                transform: none
+            }
+        }
+
+        .ln.out {
+            animation: out .23s forwards
+        }
+
+        @keyframes out {
+            to {
+                opacity: 0;
+                transform: translateX(44px)
+            }
+        }
+
+        .cf {
+            position: fixed;
+            z-index: 20;
+            pointer-events: none
+        }
+
+        #bar.bump {
+            animation: barb .3s
+        }
+
+        @keyframes barb {
+            40% {
+                transform: scale(1.05)
+            }
+        }
+
+        dialog[open] .paper {
+            animation: prt 1.2s steps(18) both
+        }
+
+        @keyframes prt {
+            from {
+                clip-path: inset(0 0 100% 0);
+                transform: translateY(-26px)
+            }
+
+            to {
+                clip-path: inset(0 0 -14px 0);
+                transform: none
+            }
+        }
+
+        @media (max-width:900px) {
+            .layout {
+                grid-template-columns: 1fr
+            }
+
+            .rc {
+                position: static
+            }
+
+            #bar {
+                display: flex
+            }
+        }
+
+        @media (prefers-reduced-motion:reduce) {
+
+            .ln.pop,
+            .badge.on,
+            .art.hop svg,
+            #bar.bump,
+            dialog[open] .paper {
+                animation: none
+            }
+
+            .tile:hover .art svg {
+                transform: none
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Menu</h1>
+    <p class="sub">Choose a size or extra, add it to your order, then adjust quantities on the receipt.</p>
+    <div class="cats" id="cats" role="group" aria-label="Filter menu by category"></div>
+    <div class="layout">
+        <div>
+            <div class="menu" id="menu"></div>
+            <p class="hint">Shortcut: press 1 to 8 to add the item in that tile.</p>
+        </div>
+        <aside class="rc" id="rc" aria-label="Your order">
+            <div class="paper">
+                <h2>Your order</h2>
+                <p class="tag" id="tag">Nothing on the ticket yet</p>
+                <div class="seg" id="mode"><button type="button" aria-pressed="true" data-m="Dine in">Dine
+                        in</button><button type="button" aria-pressed="false" data-m="Take away">Take away</button>
+                </div>
+                <hr>
+                <div id="lines" aria-live="polite"></div>
+                <hr>
+                <div class="promo"><input id="code" placeholder="Promo code" aria-label="Promo code"
+                        autocomplete="off"><button type="button" id="apply">Apply</button></div>
+                <p id="pm"></p>
+                <div class="row"><span>Subtotal</span><span id="sub"></span></div>
+                <div class="row" id="disc" hidden><span id="dl"></span><span id="dv"></span></div>
+                <div class="row tot"><span>Total</span><span id="tot"></span></div>
+                <div class="acts"><button type="button" id="clr">Clear</button><button type="button" id="place">Place
+                        order</button></div>
+                <p class="note" id="pn">Add something to place your order.</p>
+            </div>
+        </aside>
+    </div>
+    <button id="bar" type="button"><span id="bc">0 items</span><span id="bt">Rs. 0</span></button>
+    <div id="toast" role="status"><span id="tt"></span><button type="button" id="undo">Undo</button></div>
+    <dialog id="dlg" aria-labelledby="dh">
+        <div class="paper">
+            <h2 id="dh">Order placed</h2>
+            <p class="tag" id="dm"></p>
+            <div class="num" id="dn"></div>
+            <p class="tag">Your order number</p>
+            <hr>
+            <div id="dl2"></div>
+            <hr>
+            <div class="row tot"><span>Paid</span><span id="dp"></span></div>
+            <div class="acts"><button type="button" id="again" style="background:var(--ink);color:#fff;flex:1">Start a
+                    new order</button></div>
+        </div>
+    </dialog>
+    <script>
+        const $ = s => document.querySelector(s), rs = n => 'Rs. ' + Math.round(n).toLocaleString('en-IN');
+        const K = 'stroke="#141f36" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"';
+        const CATS = ['All', 'Mains', 'Sides', 'Drinks', 'Desserts'];
+        const MENU = [
+            {
+                n: 'Pizza', cat: 'Mains', p: 450, c: '#c99b3b', d: 1, sz: [['Small', -100], ['Regular', 0], ['Large', 150]], ex: ['Extra cheese', 60],
+                svg: `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="#e9a23b" ${K}/><circle cx="50" cy="50" r="33" fill="#fff0a8" ${K}/><circle cx="36" cy="40" r="7" fill="#d62828" ${K}/><circle cx="62" cy="42" r="7" fill="#d62828" ${K}/><circle cx="48" cy="64" r="7" fill="#d62828" ${K}/><path d="M70 62q6-4 9 2-5 5-9-2zM30 58q-6 0-6 6 6 1 6-6z" fill="#4f9a3d" ${K}/></svg>`
+            },
+            {
+                n: 'Burger', cat: 'Mains', p: 250, c: '#486599', d: 0, sz: [['Single', 0], ['Double', 120]], ex: ['Cheese slice', 30],
+                svg: `<svg viewBox="0 0 100 100"><path d="M20 46Q50 8 80 46Z" fill="#f4a261" ${K}/><path d="M18 50q8 6 16 0t16 0 16 0 16 0v5H18z" fill="#6a994e" ${K}/><path d="M20 55h60l-30 14z" fill="#ffd166" ${K}/><rect x="20" y="58" width="60" height="11" rx="5" fill="#5c3a21" ${K}/><path d="M20 74h60q0 12-12 12H32q-12 0-12-12z" fill="#f4a261" ${K}/><path d="M40 30l3 3M56 26l3 3M50 36l3 3" ${K}/></svg>`
+            },
+            {
+                n: 'Fries', cat: 'Sides', p: 100, c: '#d4af5a', d: 0, sz: [['Regular', 0], ['Large', 50]], ex: ['Peri-peri dust', 20],
+                svg: `<svg viewBox="0 0 100 100"><g fill="#ffd23f" ${K}><rect x="30" y="18" width="9" height="40" rx="3"/><rect x="41" y="10" width="9" height="46" rx="3"/><rect x="52" y="16" width="9" height="42" rx="3"/><rect x="63" y="22" width="9" height="36" rx="3"/></g><path d="M26 50h48l-6 38H32z" fill="#e63946" ${K}/><path d="M40 60h20" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg>`
+            },
+            {
+                n: 'Coke', cat: 'Drinks', p: 80, c: '#2f6f9e', d: 0, sz: [['300 ml', 0], ['500 ml', 30]], ex: null,
+                svg: `<svg viewBox="0 0 100 100"><rect x="32" y="22" width="36" height="66" rx="8" fill="#c1121f" ${K}/><rect x="36" y="14" width="28" height="9" rx="3" fill="#cfd8dc" ${K}/><path d="M32 52q9-10 18 0t18 0v12q-9 10-18 0t-18 0z" fill="#fff" ${K}/></svg>`
+            },
+            {
+                n: 'Garlic Bread', cat: 'Sides', p: 150, c: '#9b8560', d: 0, sz: [['4 pcs', 0], ['6 pcs', 60]], ex: ['Cheese dip', 35],
+                svg: `<svg viewBox="0 0 100 100"><path d="M16 58c0-18 14-30 34-30s34 12 34 30c0 13-10 20-34 20s-34-7-34-20z" fill="#d4a373" ${K}/><path d="M24 58c0-12 10-20 26-20s26 8 26 20c0 8-8 12-26 12s-26-4-26-12z" fill="#faedcd" ${K}/><path d="M36 42l-2 24M50 38v28M64 42l2 24" ${K}/><circle cx="42" cy="52" r="2.5" fill="#4f9a3d"/><circle cx="57" cy="48" r="2.5" fill="#4f9a3d"/><circle cx="50" cy="60" r="2.5" fill="#4f9a3d"/><circle cx="30" cy="55" r="2" fill="#4f9a3d"/><circle cx="69" cy="56" r="2" fill="#4f9a3d"/></svg>`
+            },
+            {
+                n: 'Cold Coffee', cat: 'Drinks', p: 120, c: '#5b4a72', d: 0, sz: [['Regular', 0], ['Tall', 40]], ex: ['Whipped cream', 25],
+                svg: `<svg viewBox="0 0 100 100"><path d="M62 12l-6 26" ${K} stroke-width="4" stroke="#6f4e37"/><path d="M28 40c0-16 44-16 44 0z" fill="#fff8eb" ${K}/><path d="M30 40h40l-6 46H36z" fill="#8b5e3c" ${K}/><path d="M34 54h32l-3 22H37z" fill="#c69c6d" opacity=".75"/><path d="M25 40h50" ${K} stroke-width="4"/><rect x="40" y="58" width="9" height="9" rx="2" fill="#e6f2f2" ${K}/><rect x="52" y="64" width="8" height="8" rx="2" fill="#e6f2f2" ${K}/></svg>`
+            },
+            {
+                n: 'Taco', cat: 'Mains', p: 180, c: '#c87d32', d: 0, sz: [['Single', 0], ['Duo', 150]], ex: ['Guacamole', 40],
+                svg: `<svg viewBox="0 0 100 100"><path d="M16 68a34 34 0 0 1 68 0z" fill="#e9c46a" ${K}/><path d="M22 68c4-14 14-24 28-24s24 10 28 24z" fill="#6a994e" ${K}/><path d="M28 68c2-9 10-16 22-16s20 7 22 16z" fill="#8d5524" ${K}/><circle cx="40" cy="54" r="4" fill="#d62828" ${K}/><circle cx="58" cy="56" r="4" fill="#d62828" ${K}/><circle cx="50" cy="48" r="3" fill="#ffd166" ${K}/><path d="M14 68h72" ${K}/></svg>`
+            },
+            {
+                n: 'Ice Cream', cat: 'Desserts', p: 90, c: '#8d5b8c', d: 0, sz: [['Single scoop', 0], ['Double scoop', 60]], ex: ['Choco drizzle', 20],
+                svg: `<svg viewBox="0 0 100 100"><path d="M35 48h30L50 88z" fill="#e0a96d" ${K}/><path d="M40 60h20M44 72h12" ${K}/><circle cx="50" cy="34" r="14" fill="#f7cad0" ${K}/><circle cx="42" cy="46" r="12" fill="#fff0f3" ${K}/><circle cx="58" cy="46" r="12" fill="#f4d35e" ${K}/><path d="M44 24q6-6 12 0" fill="none" stroke="#6f4e37" stroke-width="3" stroke-linecap="round"/><circle cx="50" cy="18" r="4" fill="#d62828" ${K}/></svg>`
+            }];
+        const CODES = { FIRST10: { t: 'p', v: 10, l: 'First order, 10% off' }, COMBO: { t: 'f', v: 60, l: 'Combo, Rs. 60 off', need: ['Burger', 'Fries', 'Coke'] } };
+        const pick = MENU.map(m => ({ s: m.d, x: false })); let cart = new Map(), mode = 'Dine in', cat = 'All', promo = '', snap = null, tt = 0, lastKey = '';
+        const price = l => { const m = MENU[l.i]; return m.p + m.sz[l.s][1] + (l.x && m.ex ? m.ex[1] : 0) };
+        const tprice = i => { const m = MENU[i], p = pick[i]; return m.p + m.sz[p.s][1] + (p.x && m.ex ? m.ex[1] : 0) };
+
+        const RM = matchMedia('(prefers-reduced-motion:reduce)');
+        function tween(el, to) { const from = el._v ?? 0, id = el._t = (el._t || 0) + 1; el._v = to; if (from === to || RM.matches) { el.textContent = rs(to); return } const t0 = performance.now(); (function f(t) { if (el._t !== id) return; const k = Math.min(1, (t - t0) / 380); el.textContent = rs(from + (to - from) * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(f) })(t0) }
+        function burst(x, y, cols, n, sp, host = document.body) { if (RM.matches) return; for (let i = 0; i < n; i++) { const p = document.createElement('i'), s = 6 + Math.random() * 7; p.className = 'cf'; Object.assign(p.style, { left: x + 'px', top: y + 'px', width: s + 'px', height: s * (Math.random() > .5 ? 1 : .45) + 'px', background: cols[i % cols.length], borderRadius: Math.random() > .5 ? '50%' : '2px' }); host.appendChild(p); const a = Math.random() * 6.283, v = (60 + Math.random() * 140) * sp; p.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${Math.cos(a) * v}px,${Math.sin(a) * v + 90}px) rotate(${Math.random() * 720}deg)`, opacity: 0 }], { duration: 700 + Math.random() * 600, easing: 'cubic-bezier(.2,.7,.3,1)' }).onfinish = () => p.remove() } }
+        function fx(t, i) { const a = t.querySelector('.art'); a.classList.remove('hop'); void a.offsetWidth; a.classList.add('hop'); const br = $('#bar'); br.classList.remove('bump'); void br.offsetWidth; br.classList.add('bump') }
+        function roll(el, n) { if (RM.matches) { el.textContent = '#' + n; return } let c = 0; const iv = setInterval(() => { el.textContent = '#' + (100 + Math.floor(Math.random() * 900)); if (++c > 14) { clearInterval(iv); el.textContent = '#' + n } }, 50) }
+        $('#cats').innerHTML = CATS.map(c => `<button type="button" data-cat="${c}" aria-pressed="${c === cat}">${c}</button>`).join('');
+        $('#cats').onclick = e => { const b = e.target.closest('[data-cat]'); if (!b) return; cat = b.dataset.cat; document.querySelectorAll('#cats button').forEach(x => x.setAttribute('aria-pressed', x === b)); tiles() };
+        $('#menu').innerHTML = MENU.map((m, i) => `<article class="tile" style="--t:${m.c}" data-i="${i}"><span class="badge" id="bd${i}"></span><div class="art">${m.svg}</div>
+<h3>${m.n}<span id="pr${i}"></span></h3>
+<div class="chips" role="radiogroup" aria-label="${m.n} size">${m.sz.map((z, k) => `<button type="button" role="radio" data-s="${k}">${z[0]}${z[1] ? ` ${z[1] > 0 ? '+' : '−'}${Math.abs(z[1])}` : ''}</button>`).join('')}</div>
+${m.ex ? `<label class="ex"><input type="checkbox" data-x> ${m.ex[0]} +Rs. ${m.ex[1]}</label>` : ''}
+<button type="button" class="add" data-add>Add to order</button></article>`).join('');
+        function tiles() {
+            MENU.forEach((m, i) => {
+                const t = document.querySelector(`.tile[data-i="${i}"]`); t.hidden = cat !== 'All' && m.cat !== cat; t.querySelectorAll('[data-s]').forEach(b => b.setAttribute('aria-checked', +b.dataset.s === pick[i].s)); $('#pr' + i).textContent = rs(tprice(i));
+                let q = 0; cart.forEach(l => { if (l.i === i) q += l.q }); const b = $('#bd' + i); b.textContent = '×' + q + ' in order'; b.classList.toggle('on', q > 0)
+            })
+        }
+        $('#menu').onclick = e => {
+            const t = e.target.closest('.tile'); if (!t) return; const i = +t.dataset.i, s = e.target.closest('[data-s]');
+            if (s) { pick[i].s = +s.dataset.s; tiles() } else if (e.target.matches('[data-x]')) { pick[i].x = e.target.checked; tiles() } else if (e.target.closest('[data-add]')) add(i, t)
+        };
+        function fly(t) {
+            if (!t || t.hidden || matchMedia('(prefers-reduced-motion:reduce)').matches) return; const a = t.querySelector('.art svg'), r = a.getBoundingClientRect(), d = $('#lines').getBoundingClientRect(), c = a.cloneNode(true);
+            c.classList.add('fly'); Object.assign(c.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' }); document.body.appendChild(c);
+            const dx = d.left + d.width / 2 - r.left - r.width / 2, dy = Math.max(d.top, 0) + 40 - r.top - r.height / 2;
+            c.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${dx}px,${dy}px) scale(.25)`, opacity: .2 }], { duration: 550, easing: 'cubic-bezier(.5,0,.8,.4)' }).onfinish = () => c.remove()
+        }
+        function add(i, t, n = 1) { const p = pick[i], m = MENU[i], x = p.x && !!m.ex, k = `${i}|${p.s}|${+x}`; const l = cart.get(k) || { i, s: p.s, x, q: 0 }; l.q += n; cart.set(k, l); lastKey = k; if (t && !t.hidden) { fly(t); fx(t, i) } draw() }
+        $('#lines').onclick = e => { const b = e.target.closest('[data-d]'); if (!b) return; const k = b.closest('.ln').dataset.k, l = cart.get(k); l.q += +b.dataset.d; lastKey = k; if (l.q < 1) { const row = b.closest('.ln'), go = () => { cart.delete(k); lastKey = ''; draw() }; if (RM.matches) go(); else { row.classList.add('out'); setTimeout(go, 230) } return } draw() };
+        $('#mode').onclick = e => { const b = e.target.closest('button'); if (!b) return; mode = b.dataset.m; document.querySelectorAll('#mode button').forEach(x => x.setAttribute('aria-pressed', x === b)); draw() };
+        function disc(sub) {
+            if (!promo) return { a: 0, m: '' }; const c = CODES[promo]; if (!c) return { a: 0, m: `“${promo}” is not a valid code. Try FIRST10 or COMBO.`, bad: 1 };
+            if (c.need) { const have = new Set([...cart.values()].map(l => MENU[l.i].n)); const miss = c.need.filter(n => !have.has(n)); if (miss.length) return { a: 0, m: `COMBO needs a burger, fries and a coke. Add the ${miss.join(' and ')}.`, bad: 1 } }
+            return { a: c.t === 'p' ? sub * c.v / 100 : Math.min(c.v, sub), m: 'Code applied: ' + c.l + '.', l: c.l }
+        }
+        function draw() {
+            let sub = 0, cnt = 0; cart.forEach(l => { sub += price(l) * l.q; cnt += l.q });
+            $('#lines').innerHTML = cart.size ? [...cart].map(([k, l]) => {
+                const m = MENU[l.i], v = m.sz[l.s][0] + (l.x ? ', ' + m.ex[0].toLowerCase() : '');
+                return `<div class="ln${k === lastKey ? ' pop' : ''}" data-k="${k}"><div><b>${m.n}</b><small>${v} · ${rs(price(l))} each</small><div class="q"><button type="button" data-d="-1" aria-label="Remove one ${m.n}">−</button><span>${l.q}</span><button type="button" data-d="1" aria-label="Add one ${m.n}">+</button></div></div><div class="cost">${rs(price(l) * l.q)}</div></div>`
+            }).join('') : '<div class="empty">Tap Add on a tile and it lands here.</div>';
+            const d = disc(sub), tot = sub - d.a; $('#sub').textContent = rs(sub); $('#disc').hidden = !d.a; if (d.a) { $('#dl').textContent = d.l; $('#dv').textContent = '−' + rs(d.a) }
+            tween($('#tot'), tot); $('#pm').textContent = d.m; $('#pm').style.color = d.bad ? 'var(--bad)' : 'var(--ok)';
+            $('#tag').textContent = cnt ? `${cnt} item${cnt > 1 ? 's' : ''} · ${mode}` : 'Nothing on the ticket yet';
+            $('#place').disabled = !cnt; $('#clr').disabled = !cnt; $('#pn').style.display = cnt ? 'none' : 'block';
+            $('#bc').textContent = cnt + ' item' + (cnt === 1 ? '' : 's') + ' · view order'; tween($('#bt'), tot); tiles(); return { tot, d, cnt }
+        }
+        function setPromo() { promo = $('#code').value.trim().toUpperCase(); draw() }
+        $('#apply').onclick = setPromo; $('#code').onkeydown = e => { if (e.key === 'Enter') setPromo() };
+        $('#bar').onclick = () => $('#rc').scrollIntoView({ behavior: 'smooth' });
+        function toast(msg) { $('#tt').textContent = msg; const t = $('#toast'); t.style.display = 'flex'; clearTimeout(tt); tt = setTimeout(() => t.style.display = 'none', 6000) }
+        $('#clr').onclick = () => { snap = new Map([...cart].map(([k, l]) => [k, { ...l }])); cart.clear(); promo = ''; $('#code').value = ''; lastKey = ''; draw(); toast('Order cleared.') };
+        $('#undo').onclick = () => { if (snap) { cart = snap; snap = null; draw() } $('#toast').style.display = 'none' };
+        $('#place').onclick = async () => {
+            const r = draw();
+            if (!r.cnt) return;
+
+            const payload = {
+                mode,
+                promo,
+                items: [...cart.values()].map(l => ({ i: l.i, s: l.s, x: l.x, q: l.q }))
+            };
+
+            try {
+                const res = await fetch('/api/order', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (!res.ok) throw new Error('Order failed');
+                const order = await res.json();
+
+                roll($('#dn'), order.order_no);
+                $('#dm').textContent = `${mode} · ${r.cnt} item${r.cnt > 1 ? 's' : ''}`;
+                $('#dl2').innerHTML = [...cart.values()].map(l => {
+                    const m = MENU[l.i];
+                    const extra = l.x && m.ex ? ` + ${m.ex[0]}` : '';
+                    return `<div class="row"><span>${l.q} × ${m.n} (${m.sz[l.s][0]}${extra})</span><span>${rs(price(l) * l.q)}</span></div>`;
+                }).join('');
+                $('#dp').textContent = rs(r.tot);
+                $('#dlg').showModal();
+
+                cart.clear();
+                promo = '';
+                $('#code').value = '';
+                lastKey = '';
+                draw();
+            } catch {
+                toast('Could not reach /api/order — start app.py first.');
+            }
+        };
+        $('#again').onclick = () => $('#dlg').close();
+        addEventListener('keydown', e => {
+            if (/INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
+            const n = +e.key;
+            if (n >= 1 && n <= MENU.length) {
+                const t = document.querySelector(`.tile[data-i="${n - 1}"]`);
+                add(n - 1, t);
+            }
+        });
+        draw();
+    </script>
+</body>
+
+</html>
