@@ -2,6 +2,8 @@
 
 A point-of-sale and food-ordering kiosk web app pairing a Python backend (`app.py`) with a dark-green, brass-accented ordering interface and live paper receipt (`templates/index.html`).
 
+<img width="1901" height="897" alt="img" src="https://github.com/user-attachments/assets/19beab07-4c46-477f-a29f-47a6f2ce3ab5" />
+
 ## Features
 
 - **Menu & Category Filtering:** Browse 8 items (`Pizza`, `Burger`, `Fries`, `Coke`, `Garlic Bread`, `Cold Coffee`, `Taco`, `Ice Cream`) with custom SVG artwork and filter by `All`, `Mains`, `Sides`, `Drinks`, or `Desserts`.
